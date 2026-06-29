@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    :root {
+      --accent: #c9533d;
+      --success: #2d8a6e;
+      --paper: #faf9f6;
+      --muted: #6b6b6b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse at 20% 0%, rgba(201, 83, 61, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 100%, rgba(45, 138, 110, 0.12) 0%, transparent 50%),
+        var(--paper);
+      padding: 24px;
+    }
+
+    .calculator {
+      width: min(100%, 320px);
+      background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    }
+
+    .display {
+      padding: 16px 8px 24px;
+      text-align: right;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .expression {
+      font-family: ui-monospace, monospace;
+      font-size: 0.85rem;
+      color: rgba(255, 255, 255, 0.45);
+      min-height: 1.4em;
+      margin-bottom: 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result {
+      font-family: ui-monospace, monospace;
+      font-size: clamp(2rem, 8vw, 3rem);
+      font-weight: 500;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 50%;
+      font-size: 1.35rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    button:active { transform: scale(0.92); }
+    .digit { background: #333; color: #fff; }
+    .digit:hover { background: #444; }
+    .function { background: #505050; color: #fff; }
+    .function:hover { background: #666; }
+    .operator { background: var(--accent); color: #fff; }
+    .operator:hover { filter: brightness(1.1); }
+    .equals { background: var(--success); color: #fff; }
+    .equals:hover { filter: brightness(1.1); }
+    .wide { grid-column: span 2; aspect-ratio: auto; border-radius: 999px; min-height: 64px; }
+
+    .hint {
+      margin-top: 24px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="keypad" id="keypad"></div>
+  </div>
+  <p class="hint">Keyboard supported — numbers, operators, Enter, Escape, Backspace</p>
+
+  <script>
+    const resultEl = document.getElementById('result');
+    const expressionEl = document.getElementById('expression');
+    const keypadEl = document.getElementById('keypad');
+
+    let display = '0';
+    let previousValue = null;
+    let operator = null;
+    let waitingForOperand = false;
+    let expression = '';
+
+    function formatDisplay(value) {
+      if (value === 'Error') return value;
+      const num = parseFloat(value);
+      if (Number.isNaN(num)) return '0';
+      if (Math.abs(num) >= 1e12) return num.toExponential(4);
+      const parts = value.split('.');
+      if (parts[1] && parts[1].length > 8) return num.toPrecision(10).replace(/\.?0+$/, '');
+      return value;
+    }
+
+    function render() {
+      resultEl.textContent = formatDisplay(display);
+      expressionEl.textContent = expression;
+    }
+
+    function reset() {
+      display = '0';
+      previousValue = null;
+      operator = null;
+      waitingForOperand = false;
+      expression = '';
+      render();
+    }
+
+    function calculate(a, b, op) {
+      switch (op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '×': return a * b;
+        case '÷': return b === 0 ? null : a / b;
+      }
+    }
+
+    function inputDigit(digit) {
+      if (display === 'Error') reset();
+      if (waitingForOperand) {
+        waitingForOperand = false;
+        display = digit;
+      } else if (display === '0' && digit !== '.') {
+        display = digit;
+      } else if (digit === '.' && display.includes('.')) {
+        return;
+      } else {
+        display += digit;
+      }
+      render();
+    }
+
+    function inputOperator(nextOperator) {
+      if (display === 'Error') return;
+      const inputValue = parseFloat(display);
+
+      if (previousValue === null) {
+        previousValue = inputValue;
+        expression = `${formatDisplay(display)} ${nextOperator}`;
+      } else if (operator) {
+        const result = calculate(previousValue, inputValue, operator);
+        if (result === null) {
+          display = 'Error';
+          previousValue = null;
+          operator = null;
+          expression = '';
+          render();
+          return;
+        }
+        display = String(result);
+        previousValue = result;
+        expression = `${formatDisplay(display)} ${nextOperator}`;
+      }
+
+      waitingForOperand = true;
+      operator = nextOperator;
+      render();
+    }
+
+    function performCalculation() {
+      if (operator === null || previousValue === null || display === 'Error') return;
+      const inputValue = parseFloat(display);
+      const result = calculate(previousValue, inputValue, operator);
+      if (result === null) {
+        display = 'Error';
+        previousValue = null;
+        operator = null;
+        expression = '';
+        render();
+        return;
+      }
+      expression = `${formatDisplay(String(previousValue))} ${operator} ${formatDisplay(display)} =`;
+      display = String(result);
+      previousValue = null;
+      operator = null;
+      waitingForOperand = true;
+      render();
+    }
+
+    function toggleSign() {
+      if (display === 'Error' || display === '0') return;
+      display = display.startsWith('-') ? display.slice(1) : `-${display}`;
+      render();
+    }
+
+    function inputPercent() {
+      if (display === 'Error') return;
+      display = String(parseFloat(display) / 100);
+      render();
+    }
+
+    function backspace() {
+      if (display === 'Error' || waitingForOperand) return;
+      display = display.length <= 1 || (display.length === 2 && display.startsWith('-')) ? '0' : display.slice(0, -1);
+      render();
+    }
+
+    const buttons = [
+      { label: 'AC', type: 'function', action: reset },
+      { label: '±', type: 'function', action: toggleSign },
+      { label: '%', type: 'function', action: inputPercent },
+      { label: '÷', type: 'operator', action: () => inputOperator('÷') },
+      { label: '7', type: 'digit', action: () => inputDigit('7') },
+      { label: '8', type: 'digit', action: () => inputDigit('8') },
+      { label: '9', type: 'digit', action: () => inputDigit('9') },
+      { label: '×', type: 'operator', action: () => inputOperator('×') },
+      { label: '4', type: 'digit', action: () => inputDigit('4') },
+      { label: '5', type: 'digit', action: () => inputDigit('5') },
+      { label: '6', type: 'digit', action: () => inputDigit('6') },
+      { label: '−', type: 'operator', action: () => inputOperator('-') },
+      { label: '1', type: 'digit', action: () => inputDigit('1') },
+      { label: '2', type: 'digit', action: () => inputDigit('2') },
+      { label: '3', type: 'digit', action: () => inputDigit('3') },
+      { label: '+', type: 'operator', action: () => inputOperator('+') },
+      { label: '0', type: 'digit', wide: true, action: () => inputDigit('0') },
+      { label: '.', type: 'digit', action: () => inputDigit('.') },
+      { label: '=', type: 'equals', action: performCalculation },
+    ];
+
+    buttons.forEach((btn) => {
+      const el = document.createElement('button');
+      el.textContent = btn.label;
+      el.className = `${btn.type}${btn.wide ? ' wide' : ''}`;
+      el.addEventListener('click', btn.action);
+      keypadEl.appendChild(el);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key >= '0' && e.key <= '9') inputDigit(e.key);
+      else if (e.key === '.') inputDigit('.');
+      else if (e.key === '+') inputOperator('+');
+      else if (e.key === '-') inputOperator('-');
+      else if (e.key === '*') inputOperator('×');
+      else if (e.key === '/') { e.preventDefault(); inputOperator('÷'); }
+      else if (e.key === 'Enter' || e.key === '=') performCalculation();
+      else if (e.key === 'Escape') reset();
+      else if (e.key === 'Backspace') backspace();
+      else if (e.key === '%') inputPercent();
+    });
+  </script>
+</body>
+</html>
