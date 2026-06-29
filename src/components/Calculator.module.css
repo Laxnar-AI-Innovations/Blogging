@@ -1,0 +1,125 @@
+.wrapper {
+  min-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(201, 83, 61, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 100%, rgba(45, 138, 110, 0.12) 0%, transparent 50%),
+    var(--color-paper);
+}
+
+.calculator {
+  width: min(100%, 320px);
+  background: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.25),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.display {
+  padding: 16px 8px 24px;
+  text-align: right;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.expression {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.45);
+  min-height: 1.4em;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result {
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 8vw, 3rem);
+  font-weight: 500;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.button {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  font-family: var(--font-sans);
+  font-size: 1.35rem;
+  font-weight: 500;
+  transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+  user-select: none;
+}
+
+.button:active {
+  transform: scale(0.92);
+}
+
+.digit {
+  background: #333;
+  color: #fff;
+}
+
+.digit:hover {
+  background: #444;
+}
+
+.function {
+  background: #505050;
+  color: #fff;
+}
+
+.function:hover {
+  background: #666;
+}
+
+.operator {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.operator:hover {
+  filter: brightness(1.1);
+}
+
+.equals {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.equals:hover {
+  filter: brightness(1.1);
+}
+
+.wide {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  border-radius: 999px;
+  height: 100%;
+  min-height: 64px;
+}
+
+.hint {
+  margin-top: 24px;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  text-align: center;
+}
